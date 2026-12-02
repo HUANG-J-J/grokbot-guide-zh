@@ -330,6 +330,21 @@ input:not([type=button]):not([type=submit]),textarea{cursor:text!important}
 .intro .stats{margin-top:calc(8px + 10px*var(--k))!important;padding-top:calc(6px + 8px*var(--k))!important}
 .intro .stats div b{font-size:calc(20px + 8px*var(--k))!important}
 .intro .ctas{margin-top:calc(8px + 10px*var(--k))!important}
+
+/* 手机：紧凑介绍卡，给星图让出空间 */
+@media (max-width:760px){
+  #intro{max-height:none!important;padding:16px 16px 14px!important;bottom:calc(98px + env(safe-area-inset-bottom,0px))!important}
+  #intro .eyebrow{font-size:10.5px}
+  #intro h1{font-size:26px!important;margin:6px 0 10px!important;line-height:1.2}
+  #intro p.lede,#intro .stats{display:none!important}
+  #intro .icards{display:grid!important;grid-template-columns:1fr 1fr;gap:8px!important}
+  #intro .ic{padding:9px 12px!important;grid-template-columns:1fr!important}
+  #intro .ic b{font-size:15px}
+  #intro .ic small{padding-top:2px}
+  #intro .ic span.d{display:none!important}
+  #intro .ctas{margin-top:10px!important}
+  #intro .go{width:100%;justify-content:center;padding:10px 16px}
+}
 </style>
 
 <div id="app" class="boot">
@@ -881,7 +896,7 @@ function BGC(){return RDC.bg}function EDGEC(){return RDC.edge}function FOGC(){re
 function rdStarTex(col){return tex('rs'+col,g=>{const r=g.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,'#ffffff');r.addColorStop(.12,'#ffffff');r.addColorStop(.22,col);r.addColorStop(.5,col+'44');r.addColorStop(1,col+'00');g.fillStyle=r;g.fillRect(0,0,128,128)})}
 function rdRingTex(col){return tex('rr'+col,g=>{g.strokeStyle=col;g.globalAlpha=.55;g.lineWidth=2;g.beginPath();g.ellipse(64,64,58,20,-.35,0,7);g.stroke()})}
 function REDRAW(){
-  scene.fog.density=RDC.fogD;
+  scene.fog.density=RDC.fogD*(innerWidth<=760?.5:1);
   const G={
     root:new THREE.DodecahedronGeometry(1,0),hub:new THREE.IcosahedronGeometry(1,0),
     official:new THREE.BoxGeometry(1.3,1.3,1.3),community:new THREE.OctahedronGeometry(1.2,0),
@@ -919,7 +934,7 @@ function applyTheme(){DK=computeDK();if(!ok)return;scene.fog.color.set(FOGC());N
 $('#theme').onclick=()=>{const n=computeDK()?'light':'dark';rootEl.dataset.theme=n;try{localStorage.setItem('gbos-theme',n)}catch(e){}applyTheme()};
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme);
 /* ---------- camera rig ---------- */
-const HOME={tx:0,ty:0,tz:0,r:980,th:.55,ph:1.25};
+const HOME={tx:0,ty:0,tz:0,r:innerWidth<=760?1600:980,th:.55,ph:1.25};
 const cam={tx:0,ty:0,tz:0,r:1500,th:-.4,ph:1.2};let anim=null;
 function flyTo(t,ms){if(REDUCE||!ms){Object.assign(cam,t);anim=null;return}const from={...cam},st=performance.now();
   let dth=t.th-from.th;dth=((dth+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;
@@ -988,13 +1003,13 @@ function frame(now){requestAnimationFrame(frame);if(!ok)return;
   for(const n of N)if(n.spin){n.sprite.rotation.y+=n.spin;n.sprite.rotation.x+=n.spin*.5}
   if(sel&&halo.visible){const s=sel.sz*(1.45+Math.sin(now/500)*.06);halo.scale.set(s,s,1);halo.material.opacity=.8}
   if(dirty){restyle();dirty=false}easeStyle();
-  {const mob=W<=760,introOn=!$('#intro').classList.contains('away'),sh=!sheet.classList.contains('off');const tx=mob?0:introOn?-W*.2:sh?W*.15:0,ty=mob&&sh?H*.3:mob&&introOn?H*.22:0;off.x+=(tx-off.x)*.08;off.y+=(ty-off.y)*.08;camera.setViewOffset(W,H,off.x,off.y,W,H)}
+  {const mob=W<=760,introOn=!$('#intro').classList.contains('away'),sh=!sheet.classList.contains('off');const tx=mob?0:introOn?-W*.2:sh?W*.15:0,ty=mob&&sh?H*.3:mob&&introOn?H*.16:0;off.x+=(tx-off.x)*.08;off.y+=(ty-off.y)*.08;camera.setViewOffset(W,H,off.x,off.y,W,H)}
   camera.updateMatrixWorld();
   const fh=H/2/Math.tan(camera.fov*Math.PI/360);
   for(const n of N){v3.set(n.x,n.y,n.z);group.localToWorld(v3);const dist=v3.distanceTo(camera.position);v3.project(camera);
     const s=scr[n.i]||(scr[n.i]={});s.on=v3.z<1&&v3.z>-1;s.x=(v3.x+1)/2*W;s.y=(1-v3.y)/2*H;s.z=dist;s.px=n.sz/dist*fh}
   for(const i of labelSet){const n=N[i],s=scr[i];if(!n.lb)continue;if(!s.on){n.lb.style.opacity=0;continue}
-    const fogA=Math.max(.2,Math.min(1,2-s.z/1100));n.lb.style.opacity=((sel&&!(i===sel.i||sel.nb.includes(i)))?.25:fogA).toFixed(2);
+    const fogA=Math.max(.2,Math.min(1,2-s.z/(W<=760?1700:1100)));n.lb.style.opacity=((sel&&!(i===sel.i||sel.nb.includes(i)))?.25:fogA).toFixed(2);
     n.lb.style.transform=`translate(${(s.x+s.px*.42+4).toFixed(1)}px,${(s.y-8).toFixed(1)}px)`}
   for(const p of pulses){const t=(now/1900+p.o)%1;p.s.position.set(p.a.x+(p.b.x-p.a.x)*t,p.a.y+(p.b.y-p.a.y)*t,p.a.z+(p.b.z-p.a.z)*t)}
   renderer.render(scene,camera)}
