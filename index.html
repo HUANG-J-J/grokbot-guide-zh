@@ -330,6 +330,16 @@ input:not([type=button]):not([type=submit]),textarea{cursor:text!important}
 .intro .stats{margin-top:calc(8px + 10px*var(--k))!important;padding-top:calc(6px + 8px*var(--k))!important}
 .intro .stats div b{font-size:calc(20px + 8px*var(--k))!important}
 .intro .ctas{margin-top:calc(8px + 10px*var(--k))!important}
+
+/* 手机：介绍卡可下滑收起 */
+.intro .grab{display:none}
+@media (max-width:760px){
+  .intro .grab{display:block;position:sticky;top:-22px;margin:-22px -22px 6px;height:26px;z-index:2;touch-action:none}
+  .intro .grab i{display:block;width:40px;height:4px;border-radius:4px;background:var(--line2);margin:11px auto 0}
+  .intro{transition:opacity .45s,transform .38s cubic-bezier(.2,.8,.2,1),clip-path .38s cubic-bezier(.2,.8,.2,1)!important;clip-path:inset(0 0 0 0 round 22px)}
+  .intro.mini{transform:translateY(calc(100% - 124px))!important;clip-path:inset(0 0 calc(100% - 124px) 0 round 22px);overflow:hidden!important}
+  .intro.mini .grab i{background:var(--mute)}
+}
 </style>
 
 <div id="app" class="boot">
@@ -988,7 +998,7 @@ function frame(now){requestAnimationFrame(frame);if(!ok)return;
   for(const n of N)if(n.spin){n.sprite.rotation.y+=n.spin;n.sprite.rotation.x+=n.spin*.5}
   if(sel&&halo.visible){const s=sel.sz*(1.45+Math.sin(now/500)*.06);halo.scale.set(s,s,1);halo.material.opacity=.8}
   if(dirty){restyle();dirty=false}easeStyle();
-  {const mob=W<=760,introOn=!$('#intro').classList.contains('away'),sh=!sheet.classList.contains('off');const tx=mob?0:introOn?-W*.2:sh?W*.15:0,ty=mob&&sh?H*.3:mob&&introOn?H*.22:0;off.x+=(tx-off.x)*.08;off.y+=(ty-off.y)*.08;camera.setViewOffset(W,H,off.x,off.y,W,H)}
+  {const mob=W<=760,introOn=!$('#intro').classList.contains('away')&&!$('#intro').classList.contains('mini'),sh=!sheet.classList.contains('off');const tx=mob?0:introOn?-W*.2:sh?W*.15:0,ty=mob&&sh?H*.3:mob&&introOn?H*.22:0;off.x+=(tx-off.x)*.08;off.y+=(ty-off.y)*.08;camera.setViewOffset(W,H,off.x,off.y,W,H)}
   camera.updateMatrixWorld();
   const fh=H/2/Math.tan(camera.fov*Math.PI/360);
   for(const n of N){v3.set(n.x,n.y,n.z);group.localToWorld(v3);const dist=v3.distanceTo(camera.position);v3.project(camera);
@@ -1280,4 +1290,25 @@ for(var n=0;n<9;n++){var m=(lo+hi)/2;i.style.setProperty('--k',m);if(ok())lo=m;e
 function fit(){i.classList.remove('f2','f3');i.style.setProperty('--k',1);if(innerWidth<=760)return;
 if(solve())return;i.classList.add('f2');if(solve())return;i.classList.add('f3');solve()}
 addEventListener('resize',fit);addEventListener('load',fit);setTimeout(fit,200);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);fit()})();
+</script>
+
+<script>
+(function(){var i=document.getElementById('intro');if(!i)return;var PEEK=124;
+var g=document.createElement('div');g.className='grab';g.setAttribute('aria-label','收起或展开');g.innerHTML='<i></i>';i.insertBefore(g,i.firstChild);
+function mob(){return innerWidth<=760}
+function setMini(m){i.classList.toggle('mini',m);if(m)i.scrollTop=0}
+var y0=null,dy=0,t0=0,startMini=false,dragging=false;
+i.addEventListener('touchstart',function(e){if(!mob()||e.touches.length>1)return;var onGrab=!!e.target.closest('.grab');startMini=i.classList.contains('mini');
+  if(!startMini&&!onGrab&&i.scrollTop>0)return;y0=e.touches[0].clientY;dy=0;t0=performance.now();dragging=false},{passive:true});
+i.addEventListener('touchmove',function(e){if(y0===null)return;dy=e.touches[0].clientY-y0;
+  if(!dragging){if(Math.abs(dy)<6)return;if(!startMini&&dy<0){y0=null;return}dragging=true;i.style.transition='none'}
+  e.preventDefault();var base=startMini?i.offsetHeight-PEEK:0,ty=Math.max(0,Math.min(i.offsetHeight-PEEK,base+dy));
+  i.style.transform='translateY('+ty+'px)';i.style.clipPath='inset(0 0 '+ty+'px 0 round 22px)'},{passive:false});
+i.addEventListener('touchend',function(){if(y0===null)return;var v=dy/Math.max(1,performance.now()-t0),was=dragging;y0=null;dragging=false;
+  i.style.transition='';i.style.transform='';i.style.clipPath='';if(!was)return;
+  if(startMini){if(dy<-30||v<-.35)setMini(false)}else{if(dy>60||v>.45)setMini(true)}});
+g.addEventListener('click',function(e){e.stopPropagation();setMini(!i.classList.contains('mini'))});
+i.addEventListener('click',function(e){if(i.classList.contains('mini')){e.preventDefault();e.stopPropagation();setMini(false)}},true);
+addEventListener('resize',function(){if(!mob())setMini(false)});
+})();
 </script>
